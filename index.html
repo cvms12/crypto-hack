@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoVault 3D | P2P Cyber-Heist & Portfolio Arena</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 for 3D Cyber Vault, Coins & Gems -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- PeerJS for Serverless WebRTC P2P Multiplayer -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Google Fonts: Space Grotesk & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #030712;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        .font-mono-cyber {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        #three-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 0;
+            cursor: grab;
+        }
+        #three-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Neon Cyber Glass Panels */
+        .cyber-glass {
+            background: rgba(9, 13, 26, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(56, 189, 248, 0.08);
+        }
+
+        .cyber-card {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            transition: all 0.16s ease;
+        }
+        .cyber-card:hover:not(:disabled) {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2);
+        }
+
+        .btn-cyber {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-cyber:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: none !important;
+        }
+
+        /* Visceral Hack Takeover Glitch & Screen Shake */
+        @keyframes hackShake {
+            0%, 100% { transform: translate(0, 0) skewX(0deg); }
+            15% { transform: translate(-8px, 4px) skewX(-2deg); }
+            30% { transform: translate(7px, -5px) skewX(2deg); }
+            45% { transform: translate(-6px, -3px) skewX(-1deg); }
+            60% { transform: translate(8px, 3px) skewX(3deg); }
+            75% { transform: translate(-5px, 5px) skewX(-2deg); }
+            90% { transform: translate(4px, -4px) skewX(1deg); }
+        }
+
+        .screen-hacked-shake {
+            animation: hackShake 0.28s infinite;
+            filter: contrast(1.35) saturate(1.8) hue-rotate(-25deg);
+        }
+
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(220,38,38,0.22) 50%,
+                rgba(220,38,38,0.22)
+            );
+            background-size: 100% 4px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.5);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================================
+         1. FULL-SCREEN 3D THREE.JS CYBER VAULT & FLOATING CRYPTO COINS CANVAS
+         ========================================================================= -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- =========================================================================
+         2. TOP NAVIGATION BAR (BRAND, SCENIC 3D VIEW, PING & AUDIO)
+         ========================================================================= -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-3 md:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="pointer-events-auto flex items-center gap-2.5 bg-slate-950/90 backdrop-blur px-3.5 py-1.5 rounded-full border border-cyan-400/60 shadow-lg">
+            <span class="text-lg">🔐</span>
+            <span class="font-extrabold text-cyan-300 text-sm md:text-base tracking-wider">CRYPTOVAULT 3D</span>
+            <span class="hidden sm:inline-block bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[10px] font-mono-cyber font-bold px-2 py-0.5 rounded-full">P2P HEIST</span>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button id="btn-scenic" onclick="toggleScenicView()" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold px-3.5 py-1.5 rounded-full border border-cyan-400/50 text-xs md:text-sm flex items-center gap-1.5 transition">
+                <i id="scenic-icon" class="fa-solid fa-cube"></i>
+                <span id="scenic-text">3D Vault View</span>
+            </button>
+
+            <div id="ping-badge" class="hidden items-center gap-1.5 bg-slate-950/90 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-500/50 text-xs font-mono-cyber font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span id="ping-text">P2P 18ms</span>
+            </div>
+
+            <button onclick="toggleSound()" class="bg-slate-950/90 hover:bg-slate-900 text-cyan-300 w-9 h-9 rounded-full border border-cyan-500/40 flex items-center justify-center transition" title="Toggle Cyber Audio">
+                <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+
+            <button id="btn-exit-match" onclick="openExitConfirm()" class="hidden bg-rose-600/90 hover:bg-rose-500 text-white font-bold px-3 py-1.5 rounded-full border border-rose-300/60 text-xs md:text-sm items-center gap-1.5 transition">
+                <i class="fa-solid fa-power-off"></i>
+                <span class="hidden sm:inline">Abort</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Return Pill during 3D Scenic View -->
+    <div id="scenic-return-pill" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 cyber-glass px-5 py-3 rounded-full border border-cyan-400">
+        <span class="text-cyan-200 font-mono-cyber text-xs md:text-sm">Drag mouse to orbit 3D Crypto Vault</span>
+        <button onclick="toggleScenicView()" class="px-4 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs md:text-sm rounded-full">
+            Open Terminal 🔐
+        </button>
+    </div>
+
+    <!-- =========================================================================
+         3. LOBBY OVERLAY (WEBRTC ROOM CODE / INVITE LINK, TOPIC & PASSWORD SETUP)
+         ========================================================================= -->
+    <main id="lobby-overlay" class="fixed inset-0 z-20 flex items-center justify-center p-3 md:p-5 overflow-y-auto">
+        <div class="cyber-glass w-full max-w-4xl rounded-3xl p-5 md:p-7 my-auto">
+            <div class="text-center mb-4">
+                <div class="inline-flex items-center gap-2 bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[11px] font-mono-cyber font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-1.5">
+                    <span>⚡ 3D WebGL Vault</span>
+                    <span>•</span>
+                    <span>10-Password Security</span>
+                    <span>•</span>
+                    <span>Live P2P Heists</span>
+                </div>
+                <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white">
+                    Crypto<span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300">Vault 3D</span>
+                </h1>
+                <p class="text-slate-300 text-xs md:text-sm mt-1">
+                    Mine BTC, ETH, SOL &amp; Diamond Gems via trivia, guard your 10-password wallet, and hack your rival's portfolio!
+                </p>
+            </div>
+
+            <!-- Connection Mode Tabs -->
+            <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/90 border border-slate-700 rounded-2xl max-w-md mx-auto mb-5">
+                <button id="tab-webrtc" onclick="setLobbyMode('webrtc')" class="py-2 px-3 rounded-xl font-bold text-xs md:text-sm bg-cyan-500 text-slate-950 shadow transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>2-Player P2P WebRTC</span>
+                </button>
+                <button id="tab-solo" onclick="setLobbyMode('solo')" class="py-2 px-3 rounded-xl font-bold text-xs md:text-sm text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-robot"></i>
+                    <span>Solo vs Cyber-AI</span>
+                </button>
+            </div>
+
+            <!-- Shared Hacker Alias & Trivia Topic Selector -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                <div class="cyber-card p-3.5 rounded-2xl">
+                    <label class="block text-[11px] font-mono-cyber font-bold uppercase text-cyan-300 mb-1">
+                        🕵️ Hacker Handle
+                    </label>
+                    <input id="input-alias" type="text" value="Satoshi_X" maxlength="16"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-cyan-500/40 focus:border-cyan-400 focus:outline-none font-mono-cyber font-bold text-white text-sm">
+                </div>
+
+                <div class="cyber-card p-3.5 rounded-2xl">
+                    <label class="block text-[11px] font-mono-cyber font-bold uppercase text-emerald-300 mb-1">
+                        📚 Question Topic
+                    </label>
+                    <select id="select-topic" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 focus:border-emerald-400 focus:outline-none font-bold text-white text-xs md:text-sm">
+                        <option value="crypto_web3" selected>🪙 Crypto &amp; Blockchain</option>
+                        <option value="cyber_security">🛡️ Cybersecurity &amp; Hacking</option>
+                        <option value="tech_ai">🤖 Computer Science &amp; AI</option>
+                        <option value="world_finance">💹 Global Finance &amp; Markets</option>
+                    </select>
+                </div>
+
+                <div class="cyber-card p-3.5 rounded-2xl">
+                    <label class="block text-[11px] font-mono-cyber font-bold uppercase text-amber-300 mb-1">
+                        ⏱️ Heist Duration
+                    </label>
+                    <select id="select-duration" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 focus:border-amber-400 focus:outline-none font-bold text-white text-xs md:text-sm">
+                        <option value="120">2 Minutes (Blitz)</option>
+                        <option value="180" selected>3 Minutes (Standard)</option>
+                        <option value="300">5 Minutes (Whale War)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- WEBRTC MULTIPLAYER PANEL -->
+            <div id="panel-webrtc" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- HOST VAULT -->
+                <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900/90 p-4 md:p-5 rounded-2xl border border-emerald-400/50 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[10px] font-mono-cyber font-bold uppercase px-2.5 py-0.5 rounded-full">Host Node</span>
+                            <span class="text-lg">🌐🔐</span>
+                        </div>
+                        <h3 class="font-extrabold text-lg text-white">Create Heist Room</h3>
+                        <p class="text-xs text-slate-300 mt-0.5 mb-3">
+                            Generate a 6-character Room Code &amp; Invite Link so your rival can connect on their own screen.
+                        </p>
+                    </div>
+
+                    <div id="host-idle-box">
+                        <button id="btn-create-room" onclick="createWebRTCRoom()" class="btn-cyber w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm md:text-base rounded-xl shadow-[0_4px_0_#065f46] flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                            <span>Generate Room Code &amp; Link</span>
+                        </button>
+                    </div>
+
+                    <div id="host-active-box" class="hidden space-y-2.5 bg-slate-950/90 p-3 rounded-xl border border-emerald-500/40">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-mono-cyber uppercase text-slate-400 block">Room Access Code</span>
+                                <span id="display-room-code" class="font-mono-cyber font-extrabold text-2xl tracking-widest text-emerald-400">------</span>
+                            </div>
+                            <button onclick="copyRoomCode()" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold text-xs rounded-lg">
+                                <i class="fa-solid fa-copy mr-1"></i>Copy Code
+                            </button>
+                        </div>
+
+                        <div>
+                            <span class="text-[10px] font-mono-cyber uppercase text-slate-400 block mb-1">Direct Invite Link</span>
+                            <div class="flex gap-1.5">
+                                <input id="display-invite-link" type="text" readonly class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono-cyber text-cyan-200">
+                                <button onclick="copyInviteLink()" class="px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs rounded-lg flex-shrink-0">
+                                    Copy Link
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs font-mono-cyber text-amber-300 bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-400/30">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                            <span id="host-status-label">Awaiting peer connection...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JOIN VAULT -->
+                <div class="bg-gradient-to-br from-cyan-950/80 to-slate-900/90 p-4 md:p-5 rounded-2xl border border-cyan-400/50 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="bg-cyan-500/20 border border-cyan-400 text-cyan-300 text-[10px] font-mono-cyber font-bold uppercase px-2.5 py-0.5 rounded-full">Peer Node</span>
+                            <span class="text-lg">⚡💻</span>
+                        </div>
+                        <h3 class="font-extrabold text-lg text-white">Join Heist Room</h3>
+                        <p class="text-xs text-slate-300 mt-0.5 mb-3">
+                            Enter the 6-character code from your rival (auto-filled when opening an Invite Link).
+                        </p>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <input id="input-join-code" type="text" maxlength="6" placeholder="E.G. VAULT9"
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border-2 border-cyan-500/50 focus:border-cyan-400 focus:outline-none font-mono-cyber font-extrabold text-xl text-center uppercase tracking-widest text-cyan-300">
+                        <button id="btn-join-room" onclick="joinWebRTCRoom()" class="btn-cyber w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm md:text-base rounded-xl shadow-[0_4px_0_#155e75] flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Connect &amp; Breach Vault</span>
+                        </button>
+                        <p id="join-status-label" class="hidden text-xs font-mono-cyber text-center text-cyan-300"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SOLO VS AI PANEL -->
+            <div id="panel-solo" class="hidden text-center py-3">
+                <p class="text-xs md:text-sm text-slate-300 mb-4 max-w-xl mx-auto">
+                    Battle against an autonomous Rogue AI Hacker! Set your vault password from 10 choices, mine coins &amp; gems, and defend against live AI breaches.
+                </p>
+                <button onclick="startSoloMatch()" class="btn-cyber px-10 py-3.5 bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-extrabold text-base md:text-lg rounded-2xl shadow-[0_5px_0_#065f46]">
+                    🚀 LAUNCH SOLO CYBER-HEIST
+                </button>
+            </div>
+
+            <p id="lobby-toast" class="hidden mt-3 text-center text-xs font-mono-cyber font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-400/50 py-1.5 px-3 rounded-xl"></p>
+        </div>
+    </main>
+
+    <!-- =========================================================================
+         4. PHASE 1 MODAL: CHOOSE YOUR VAULT PASSWORD (10 PASSWORDS LIST)
+         ========================================================================= -->
+    <div id="password-select-modal" class="hidden fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 md:p-5 overflow-y-auto">
+        <div class="cyber-glass w-full max-w-3xl rounded-3xl p-5 md:p-7 my-auto border-2 border-amber-400/60">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="bg-amber-400/20 border border-amber-400 text-amber-300 font-mono-cyber text-xs font-bold px-3 py-1 rounded-full uppercase">
+                    🔐 Step 1: Vault Security Setup
+                </span>
+                <span id="pw-topic-badge" class="text-xs font-mono-cyber text-cyan-300 font-bold">
+                    Topic: Crypto &amp; Blockchain
+                </span>
+            </div>
+
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white mb-1">
+                Select Your Secret Vault Password
+            </h2>
+            <p class="text-xs md:text-sm text-slate-300 mb-4">
+                Choose <strong class="text-amber-300">1 of the 10 passwords</strong> below to lock your 3D crypto wallet. When your rival hacks you, they must guess from this exact 10-password dictionary!
+            </p>
+
+            <!-- 10 Passwords Grid -->
+            <div id="password-grid-10" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-5">
+                <!-- Populated dynamically with 10 topic-themed passwords -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950/90 p-3.5 rounded-2xl border border-slate-700">
+                <div class="text-xs font-mono-cyber">
+                    <span class="text-slate-400">Selected Key:</span>
+                    <span id="selected-pw-preview" class="text-emerald-400 font-extrabold ml-1">NONE SELECTED</span>
+                </div>
+                <button id="btn-confirm-password" disabled onclick="confirmMyPassword()" class="btn-cyber w-full sm:w-auto px-7 py-2.5 bg-emerald-500 disabled:opacity-40 text-slate-950 font-extrabold text-sm rounded-xl shadow-[0_4px_0_#065f46]">
+                    🔒 Lock Vault &amp; Enter Arena
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         5. ACTIVE HEIST HUD (PORTFOLIO VALUE, COINS/GEMS INVENTORY & TRIVIA)
+         ========================================================================= -->
+    <section id="arena-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 md:p-4 pt-14 md:pt-16">
+
+        <!-- TOP PORTFOLIO & RIVAL COMPARISON BAR -->
+        <div class="pointer-events-auto max-w-6xl w-full mx-auto grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
+            <!-- MY PORTFOLIO -->
+            <div class="cyber-glass rounded-2xl px-4 py-2.5 border-l-4 border-l-emerald-400 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-my-name" class="font-extrabold text-sm md:text-base text-white">Satoshi_X</span>
+                        <span class="bg-emerald-500/20 text-emerald-300 text-[10px] font-mono-cyber px-2 py-0.5 rounded">YOU</span>
+                    </div>
+                    <div class="text-[11px] font-mono-cyber text-slate-400 mt-0.5">
+                        PW: <span id="hud-my-pw" class="text-cyan-300 font-bold">••••••••</span>
+                        <button onclick="openChangePasswordModal()" class="ml-1.5 underline text-amber-300 hover:text-amber-200">Rotate</button>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] font-mono-cyber uppercase text-emerald-300 block">Portfolio Value</span>
+                    <span id="hud-my-usd" class="font-mono-cyber font-extrabold text-xl md:text-2xl text-emerald-400">$1,000</span>
+                </div>
+            </div>
+
+            <!-- CENTER TIMER & LIVE TICKER -->
+            <div class="cyber-glass rounded-2xl px-4 py-2 text-center border border-cyan-400/40">
+                <div class="flex items-center justify-center gap-3">
+                    <span id="hud-timer" class="font-mono-cyber font-extrabold text-2xl md:text-3xl text-amber-300">03:00</span>
+                    <span id="hud-firewall-badge" class="hidden bg-cyan-500/25 border border-cyan-400 text-cyan-200 text-[10px] font-mono-cyber font-bold px-2.5 py-1 rounded-full">
+                        🛡️ FIREWALL ACTIVE
+                    </span>
+                </div>
+                <div id="hud-ticker-text" class="text-[11px] font-mono-cyber text-cyan-200 truncate mt-0.5">
+                    BTC $68,400 • ETH $3,520 • SOL $185 • GEM $2,500
+                </div>
+            </div>
+
+            <!-- RIVAL PORTFOLIO -->
+            <div class="cyber-glass rounded-2xl px-4 py-2.5 border-r-4 border-r-rose-500 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-rival-name" class="font-extrabold text-sm md:text-base text-white">Rival_Node</span>
+                        <span class="bg-rose-500/20 text-rose-300 text-[10px] font-mono-cyber px-2 py-0.5 rounded">RIVAL</span>
+                    </div>
+                    <div class="text-[11px] font-mono-cyber text-slate-400 mt-0.5" id="hud-rival-status">
+                        Status: Mining Vault...
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] font-mono-cyber uppercase text-rose-300 block">Rival Value</span>
+                    <span id="hud-rival-usd" class="font-mono-cyber font-extrabold text-xl md:text-2xl text-rose-400">$1,000</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER TRIVIA MINING CONSOLE -->
+        <div class="pointer-events-auto max-w-2xl w-full mx-auto my-auto">
+            <div id="mining-console-card" class="cyber-glass rounded-3xl p-4 md:p-6 border border-cyan-400/50">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <span id="q-topic-pill" class="bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-mono-cyber text-[11px] font-bold px-3 py-0.5 rounded-full uppercase">
+                        ⛏️ Proof-of-Knowledge Mining
+                    </span>
+                    <span id="q-streak-pill" class="font-mono-cyber text-xs font-bold text-amber-300">
+                        Streak: 0 🔥
+                    </span>
+                </div>
+
+                <h3 id="trivia-question-text" class="text-base md:text-xl font-extrabold text-white bg-slate-950/85 p-3.5 md:p-4 rounded-2xl border border-slate-700 mb-3.5 leading-snug">
+                    Loading cryptographic challenge...
+                </h3>
+
+                <div id="trivia-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 4 MCQ Options -->
+                </div>
+
+                <div id="mining-feedback" class="hidden mt-3 text-center font-mono-cyber font-bold text-xs md:text-sm py-2 px-3 rounded-xl"></div>
+            </div>
+        </div>
+
+        <!-- BOTTOM COLLECTED COINS & GEMS PORTFOLIO DOCK -->
+        <div class="pointer-events-auto max-w-5xl w-full mx-auto cyber-glass rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 md:gap-4 text-xs font-mono-cyber">
+                <div class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/40 px-2.5 py-1 rounded-xl">
+                    <span class="text-base">🪙</span>
+                    <div>
+                        <span class="text-amber-300 font-bold block leading-none" id="inv-btc">0.00 BTC</span>
+                        <span class="text-[10px] text-slate-400" id="val-btc">$0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-400/40 px-2.5 py-1 rounded-xl">
+                    <span class="text-base">💠</span>
+                    <div>
+                        <span class="text-indigo-300 font-bold block leading-none" id="inv-eth">0.00 ETH</span>
+                        <span class="text-[10px] text-slate-400" id="val-eth">$0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 rounded-xl">
+                    <span class="text-base">⚡</span>
+                    <div>
+                        <span class="text-emerald-300 font-bold block leading-none" id="inv-sol">0.0 SOL</span>
+                        <span class="text-[10px] text-slate-400" id="val-sol">$0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-fuchsia-500/15 border border-fuchsia-400/40 px-2.5 py-1 rounded-xl">
+                    <span class="text-base">💎</span>
+                    <div>
+                        <span class="text-fuchsia-300 font-bold block leading-none" id="inv-gem">0 GEMS</span>
+                        <span class="text-[10px] text-slate-400" id="val-gem">$0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-[11px] font-mono-cyber text-slate-400 hidden lg:block">
+                Answer 3 in a row to trigger a <span class="text-rose-400 font-bold">LIVE HACK BREACH</span>!
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         6. REWARD LOOT PICKER MODAL (CHOOSE CRYPTO COIN, GEM OR HACK EXPLOIT)
+         ========================================================================= -->
+    <div id="loot-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="cyber-glass w-full max-w-2xl rounded-3xl p-5 md:p-7 text-center border-2 border-emerald-400/60">
+            <span class="bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-mono-cyber text-xs font-bold px-3 py-1 rounded-full uppercase">
+                ✅ Block Verified! Select Your Reward
+            </span>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-2 mb-1">
+                Claim Crypto Loot or Launch Cyber-Hack
+            </h2>
+            <p class="text-xs text-slate-300 mb-5">
+                Pick one encrypted payload below to boost your dollar portfolio or breach your rival's 10-password vault!
+            </p>
+
+            <div id="loot-cards-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <!-- 3 dynamic loot/hack cards -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         7. OFFENSIVE HACK BREACH MODAL (CRACK RIVAL'S 10-PASSWORD LIST!)
+         ========================================================================= -->
+    <div id="hack-attack-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 md:p-5 overflow-y-auto">
+        <div class="cyber-glass w-full max-w-3xl rounded-3xl p-5 md:p-7 my-auto border-2 border-rose-500">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="bg-rose-600 text-white font-mono-cyber text-xs font-extrabold px-3 py-1 rounded-full uppercase animate-pulse">
+                    ☠️ LIVE EXPLOIT INJECTION
+                </span>
+                <span class="font-mono-cyber text-xs text-amber-300 font-bold">
+                    3 Attempts to Crack Rival's Vault!
+                </span>
+            </div>
+
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white">
+                Crack <span id="target-rival-name" class="text-rose-400">Rival</span>'s Password
+            </h2>
+            <p id="hack-hint-text" class="text-xs md:text-sm font-mono-cyber text-cyan-300 mt-1 mb-4">
+                [DECRYPTOR HINT]: Eliminated 4 decoy hashes. Guess their chosen password from the 10-password table!
+            </p>
+
+            <div id="hack-guess-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-4">
+                <!-- 10 passwords to guess from -->
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span id="hack-attempts-left" class="font-mono-cyber text-xs font-bold text-rose-400">Attempts Left: 3</span>
+                <button onclick="closeHackAttackModal()" class="text-xs font-mono-cyber text-slate-400 hover:text-white underline">
+                    Abort Exploit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         8. VISCERAL "YOU ARE BEING HACKED!" FULL-SCREEN TAKEOVER OVERLAY
+         ========================================================================= -->
+    <div id="hacked-victim-overlay" class="hidden fixed inset-0 z-50 bg-rose-950/90 scanlines flex flex-col items-center justify-center p-4 text-center">
+        <div class="max-w-xl w-full bg-slate-950/95 border-4 border-rose-500 rounded-3xl p-6 md:p-8 shadow-[0_0_80px_rgba(225,29,72,0.9)]">
+            <div class="text-6xl mb-2 animate-bounce">☠️🚨</div>
+            <div class="inline-block bg-rose-600 text-white font-mono-cyber font-extrabold text-xs px-3.5 py-1 rounded-full uppercase tracking-widest mb-2">
+                CRITICAL SECURITY BREACH DETECTED
+            </div>
+            <h2 class="text-3xl md:text-5xl font-mono-cyber font-extrabold text-rose-500 tracking-tight mb-2">
+                SYSTEM HACKED!
+            </h2>
+            <p id="victim-hack-msg" class="font-mono-cyber text-sm md:text-base text-amber-300 font-bold mb-4">
+                Rival cracked your password [SATOSHI2026] and siphoned $2,450 in Crypto &amp; Gems!
+            </p>
+
+            <!-- Live Scrolling Terminal Dump -->
+            <div id="victim-terminal-dump" class="bg-black border border-rose-500/60 rounded-xl p-3 text-left font-mono-cyber text-[11px] text-rose-400 h-28 overflow-hidden mb-4 space-y-1">
+                <div>&gt; ROOT_ACCESS_GRANTED :: BYPASSING AES-256 VAULT...</div>
+                <div>&gt; TRANSFERRING BTC / ETH / GEMS TO RIVAL WALLET...</div>
+                <div>&gt; REBOOTING SECURITY KERNEL IN 4 SECONDS...</div>
+            </div>
+
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="victim-recovery-bar" class="bg-rose-500 h-full w-full transition-all duration-100"></div>
+            </div>
+            <p class="font-mono-cyber text-xs text-slate-400 mt-2">
+                Auto-rotating firewall keys &amp; restoring terminal...
+            </p>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         9. END OF HEIST VICTORY / PORTFOLIO STANDINGS MODAL
+         ========================================================================= -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cyber-glass w-full max-w-xl rounded-3xl p-6 md:p-8 text-center border-2 border-amber-400">
+            <div class="text-6xl mb-2">👑💎</div>
+            <span class="bg-amber-400/20 border border-amber-400 text-amber-300 font-mono-cyber text-xs font-bold px-3.5 py-1 rounded-full uppercase">
+                Heist Timer Expired • Final Valuation
+            </span>
+            <h2 id="victory-headline" class="text-3xl md:text-4xl font-extrabold text-white mt-2">
+                Satoshi_X Dominates the Vault!
+            </h2>
+            <p id="victory-subtext" class="text-slate-300 text-sm mt-1 mb-6">
+                Highest total crypto &amp; gem portfolio value!
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-4">
+                    <div id="vic-my-name" class="font-bold text-white text-sm">You</div>
+                    <div id="vic-my-usd" class="font-mono-cyber font-extrabold text-2xl md:text-3xl text-emerald-400 mt-1">$4,250</div>
+                </div>
+                <div class="bg-rose-950/80 border-2 border-rose-400 rounded-2xl p-4">
+                    <div id="vic-rival-name" class="font-bold text-white text-sm">Rival</div>
+                    <div id="vic-rival-usd" class="font-mono-cyber font-extrabold text-2xl md:text-3xl text-rose-400 mt-1">$2,900</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="requestRematch()" class="btn-cyber px-7 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm md:text-base rounded-2xl shadow-[0_4px_0_#065f46]">
+                    🔄 Rematch Heist
+                </button>
+                <button onclick="abortToLobby()" class="btn-cyber px-7 py-3 bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm md:text-base rounded-2xl">
+                    🏠 Return to Lobby
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exit Confirm Modal -->
+    <div id="exit-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4">
+        <div class="cyber-glass w-full max-w-sm rounded-3xl p-6 text-center border border-rose-500/60">
+            <h3 class="font-extrabold text-xl text-white mb-1">Disconnect from Heist?</h3>
+            <p class="text-xs text-slate-300 mb-5">Your current 3D vault session and portfolio will close.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeExitConfirm()" class="px-5 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Stay</button>
+                <button onclick="abortToLobby()" class="px-5 py-2 rounded-xl bg-rose-600 text-white font-bold text-sm">Disconnect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         10. COMPLETE 3D THREE.JS, WEBRTC P2P, AUDIO & HACK ENGINE
+         ========================================================================= -->
+    <script>
+        /* ---------------------------------------------------------------------
+           A. WEB AUDIO SYNTHESIZER (CYBER COINS, ALARM SIREN, GLITCH & HACK)
+           --------------------------------------------------------------------- */
+        const CyberSFX = {
+            ctx: null,
+            muted: false,
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AC();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            tone(freq, type, dur, delay = 0, vol = 0.14) {
+                if (this.muted) return;
+                this.init();
+                const t = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + dur);
+            },
+            click() {
+                this.tone(760, 'sine', 0.08, 0, 0.1);
+            },
+            coinCollect() {
+                this.tone(987.77, 'sine', 0.12, 0, 0.16);
+                this.tone(1318.51, 'triangle', 0.25, 0.07, 0.18);
+            },
+            errorBuzz() {
+                this.tone(145, 'sawtooth', 0.24, 0, 0.15);
+            },
+            hackSuccess() {
+                [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, 'square', 0.18, i * 0.06, 0.12));
+            },
+            hackedSiren() {
+                if (this.muted) return;
+                this.init();
+                // Intense cyber alarm + static burst for 3.5 seconds
+                for (let i = 0; i < 6; i++) {
+                    this.tone(i % 2 === 0 ? 680 : 420, 'sawtooth', 0.28, i * 0.32, 0.22);
+                    this.tone(110, 'square', 0.25, i * 0.32, 0.18);
+                }
+            }
+        };
+
+        function toggleSound() {
+            CyberSFX.muted = !CyberSFX.muted;
+            document.getElementById('sound-icon').className = CyberSFX.muted
+                ? 'fa-solid fa-volume-xmark text-rose-500'
+                : 'fa-solid fa-volume-high text-cyan-300';
+        }
+
+        /* ---------------------------------------------------------------------
+           B. TOPIC DATA: 10-PASSWORD DICTIONARIES & TRIVIA QUESTION BANKS
+           --------------------------------------------------------------------- */
+        const TOPIC_DATA = {
+            crypto_web3: {
+                label: "Crypto & Blockchain",
+                passwords: [
+                    "SATOSHI2009", "HODL_MOON", "BLOCKCHAIN7", "COLD_WALLET", "PRIVATE_KEY",
+                    "GAS_FEES99", "DEFI_WHALE", "GENESIS_BLK", "SMART_NODE", "LEDGER_SAFE"
+                ],
+                questions: [
+                    { q: "Who is the pseudonymous creator of Bitcoin who published its whitepaper in 2008?", options: ["Vitalik Buterin", "Satoshi Nakamoto", "Charlie Lee", "Gavin Wood"], correct: 1 },
+                    { q: "What is the maximum supply of Bitcoin that can ever be mined?", options: ["10 Million", "21 Million", "100 Million", "Unlimited"], correct: 1 },
+                    { q: "Which blockchain introduced smart contracts and uses Ether (ETH) for gas fees?", options: ["Litecoin", "Ripple", "Ethereum", "Dogecoin"], correct: 2 },
+                    { q: "What does 'HODL' famously stand for in crypto culture?", options: ["Hold On for Dear Life", "High Output Digital Ledger", "Hash Order Data Link", "Hyper Online Decentralized Loan"], correct: 0 },
+                    { q: "What type of wallet stores private keys completely offline for maximum security?", options: ["Hot Wallet", "Cold Hardware Wallet", "Browser Extension", "Exchange Wallet"], correct: 1 },
+                    { q: "How often does the Bitcoin block reward 'Halving' occur approximately?", options: ["Every year", "Every 2 years", "Every 4 years", "Every 10 years"], correct: 2 },
+                    { q: "What is the very first block mined on a blockchain called?", options: ["Alpha Block", "Genesis Block", "Zero Hash", "Prime Node"], correct: 1 },
+                    { q: "Which consensus mechanism does Solana combine with Proof-of-Stake for high speed?", options: ["Proof-of-Work", "Proof-of-History", "Proof-of-Burn", "Proof-of-Space"], correct: 1 }
+                ]
+            },
+            cyber_security: {
+                label: "Cybersecurity & Hacking",
+                passwords: [
+                    "ZERO_DAY_X", "FIREWALL88", "ROOT_SHELL", "CIPHER_256", "PHISH_TRAP",
+                    "TROJAN_HEX", "PROXY_GHOST", "KERNEL_LOCK", "PACKET_SNIFF", "BRUTE_STOP"
+                ],
+                questions: [
+                    { q: "What type of cyberattack tricks users into revealing passwords via fake emails or websites?", options: ["DDoS Attack", "Phishing", "SQL Injection", "Port Scanning"], correct: 1 },
+                    { q: "What does '2FA' stand for when securing an online account?", options: ["Two-Factor Authentication", "Two-Firewall Access", "Total File Authorization", "Token Format Algorithm"], correct: 0 },
+                    { q: "Which malware encrypts a victim's files and demands payment for the decryption key?", options: ["Spyware", "Adware", "Ransomware", "Worm"], correct: 2 },
+                    { q: "What is a previously unknown software vulnerability that hackers exploit before a patch exists?", options: ["Backdoor", "Zero-Day Exploit", "Buffer Overflow", "Ping Flood"], correct: 1 },
+                    { q: "What does HTTPS use to encrypt communication between your browser and a website?", options: ["FTP", "TLS / SSL", "SMTP", "Telnet"], correct: 1 },
+                    { q: "What is the practice of testing systems ethically to find and fix security flaws?", options: ["Black-Hat Hacking", "Penetration Testing", "Spoofing", "Pharming"], correct: 1 },
+                    { q: "Which attack overwhelms a server with massive traffic so legitimate users cannot access it?", options: ["DDoS", "Keylogging", "XSS", "Man-in-the-Middle"], correct: 0 },
+                    { q: "What should never be shared with anyone to protect your crypto funds?", options: ["Public Address", "12-Word Seed Phrase", "Transaction Hash", "Block Explorer URL"], correct: 1 }
+                ]
+            },
+            tech_ai: {
+                label: "Computer Science & AI",
+                passwords: [
+                    "NEURAL_NET", "QUANTUM_BIT", "BINARY_101", "SILICON_AI", "TURING_TEST",
+                    "ALGO_PRIME", "KERNEL_DEV", "CLOUD_SYNC", "TENSOR_CORE", "LAMBDA_FN"
+                ],
+                questions: [
+                    { q: "What are the basic units of information in quantum computing called?", options: ["Bytes", "Qubits", "Neurons", "Photons"], correct: 1 },
+                    { q: "Who proposed the famous 1950 test to determine if a machine can exhibit human-like intelligence?", options: ["Alan Turing", "Ada Lovelace", "Grace Hopper", "John von Neumann"], correct: 0 },
+                    { q: "What does 'GPU' stand for, heavily used in both 3D graphics and AI training?", options: ["General Processing Unit", "Graphics Processing Unit", "Global Power Utility", "Guided Packet Unit"], correct: 1 },
+                    { q: "In binary code, what is the decimal value of 1010?", options: ["8", "10", "12", "14"], correct: 1 },
+                    { q: "Which data structure operates on a Last-In, First-Out (LIFO) principle?", options: ["Queue", "Stack", "Linked List", "Hash Map"], correct: 1 },
+                    { q: "What does 'API' stand for in software engineering?", options: ["Application Programming Interface", "Automated Protocol Integration", "Advanced Process Index", "Array Pointer Instruction"], correct: 0 },
+                    { q: "Which protocol enables direct peer-to-peer audio, video, and data in web browsers?", options: ["WebRTC", "GraphQL", "SOAP", "POP3"], correct: 0 },
+                    { q: "Who is widely recognized as the world's first computer programmer?", options: ["Marie Curie", "Ada Lovelace", "Katherine Johnson", "Margaret Hamilton"], correct: 1 }
+                ]
+            },
+            world_finance: {
+                label: "Global Finance & Markets",
+                passwords: [
+                    "BULL_RUN26", "GOLD_RESERVE", "WALL_ST_PRO", "COMPOUND_8", "DIVIDEND_X",
+                    "ALPHA_FUND", "MARKET_CAP", "BLUE_CHIP1", "LIQUID_ASSET", "TREASURY_9"
+                ],
+                questions: [
+                    { q: "What animal symbolizes a rising financial market with increasing asset prices?", options: ["A Bear", "A Bull", "A Hawk", "A Lion"], correct: 1 },
+                    { q: "What is the total market value of a company's shares or a cryptocurrency's circulating supply called?", options: ["Book Value", "Market Cap", "Dividend Yield", "Liquidity Pool"], correct: 1 },
+                    { q: "What is the general increase in prices and fall in purchasing power of money over time?", options: ["Deflation", "Inflation", "Stagnation", "Arbitrage"], correct: 1 },
+                    { q: "Which precious metal has historically been used as a safe-haven store of value?", options: ["Copper", "Gold", "Aluminum", "Zinc"], correct: 1 },
+                    { q: "What do you call spreading investments across different assets to reduce risk?", options: ["Leveraging", "Diversification", "Shorting", "Margin Calling"], correct: 1 },
+                    { q: "What is interest calculated on both the initial principal and accumulated prior interest?", options: ["Simple Interest", "Compound Interest", "Fixed APR", "Flat Yield"], correct: 1 },
+                    { q: "What does 'IPO' stand for when a private company first sells shares to the public?", options: ["Initial Public Offering", "International Portfolio Option", "Internal Profit Order", "Index Price Output"], correct: 0 },
+                    { q: "Which major U.S. stock index tracks 500 of the largest publicly traded companies?", options: ["Dow Jones 30", "S&P 500", "Russell 2000", "FTSE 100"], correct: 1 }
+                ]
+            }
+        };
+
+        /* ---------------------------------------------------------------------
+           C. LIVE CRYPTO PRICES & GAME STATE
+           --------------------------------------------------------------------- */
+        const PRICES = {
+            BTC: 68400,
+            ETH: 3520,
+            SOL: 185,
+            GEM: 2500
+        };
+
+        const state = {
+            mode: 'webrtc', // 'webrtc' | 'solo'
+            isHost: true,
+            peer: null,
+            conn: null,
+            roomCode: '',
+            pingTimer: null,
+            gameTimer: null,
+            aiTimer: null,
+
+            topicKey: 'crypto_web3',
+            durationSec: 180,
+            timeLeft: 180,
+            inMatch: false,
+
+            myName: 'Satoshi_X',
+            myPassword: '',
+            myStreak: 0,
+            firewallActive: false,
+            portfolio: {
+                cash: 1000,
+                btc: 0,
+                eth: 0,
+                sol: 0,
+                gem: 0
+            },
+
+            rivalName: 'Rogue_AI',
+            rivalPassword: '',
+            rivalPortfolioUSD: 1000,
+
+            currentQuestion: null,
+            answeringLocked: false,
+            pendingPwSelection: '',
+            hackAttempts: 3,
+            eliminatedPasswords: new Set()
+        };
+
+        function getMyTotalUSD() {
+            const p = state.portfolio;
+            return Math.round(
+                p.cash +
+                p.btc * PRICES.BTC +
+                p.eth * PRICES.ETH +
+                p.sol * PRICES.SOL +
+                p.gem * PRICES.GEM
+            );
+        }
+
+        function formatUSD(num) {
+            return '$' + Math.max(0, Math.round(num)).toLocaleString('en-US');
+        }
+
+        /* ---------------------------------------------------------------------
+           D. LOBBY UI & SCENIC 3D VIEW
+           --------------------------------------------------------------------- */
+        function setLobbyMode(mode) {
+            CyberSFX.click();
+            state.mode = mode;
+            const isRtc = mode === 'webrtc';
+            document.getElementById('tab-webrtc').className = isRtc
+                ? "py-2 px-3 rounded-xl font-bold text-xs md:text-sm bg-cyan-500 text-slate-950 shadow transition flex items-center justify-center gap-2"
+                : "py-2 px-3 rounded-xl font-bold text-xs md:text-sm text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-2";
+            document.getElementById('tab-solo').className = !isRtc
+                ? "py-2 px-3 rounded-xl font-bold text-xs md:text-sm bg-cyan-500 text-slate-950 shadow transition flex items-center justify-center gap-2"
+                : "py-2 px-3 rounded-xl font-bold text-xs md:text-sm text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-2";
+
+            document.getElementById('panel-webrtc').classList.toggle('hidden', !isRtc);
+            document.getElementById('panel-solo').classList.toggle('hidden', isRtc);
+        }
+
+        function toggleScenicView() {
+            CyberSFX.click();
+            const lobby = document.getElementById('lobby-overlay');
+            const pill = document.getElementById('scenic-return-pill');
+            const hiding = !lobby.classList.contains('hidden');
+            lobby.classList.toggle('hidden', hiding);
+            pill.classList.toggle('hidden', !hiding);
+            document.getElementById('scenic-text').textContent = hiding ? 'Show Terminal' : '3D Vault View';
+        }
+
+        function showLobbyToast(msg, isErr = false) {
+            const el = document.getElementById('lobby-toast');
+            el.textContent = msg;
+            el.className = isErr
+                ? "mt-3 text-center text-xs font-mono-cyber font-bold text-rose-300 bg-rose-950/90 border border-rose-500/50 py-1.5 px-3 rounded-xl block"
+                : "mt-3 text-center text-xs font-mono-cyber font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-400/50 py-1.5 px-3 rounded-xl block";
+            setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+
+        /* ---------------------------------------------------------------------
+           E. WEBRTC (PEERJS + SANDBOX BROADCASTCHANNEL FALLBACK) MULTIPLAYER
+           --------------------------------------------------------------------- */
+        let fallbackBC = null;
+
+        function genRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let out = '';
+            for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
+        }
+
+        function attachFallbackChannel(code, isHost) {
+            if (fallbackBC) fallbackBC.close();
+            if (typeof BroadcastChannel === 'undefined') return null;
+
+            const bc = new BroadcastChannel(`CRYPTOVAULT_3D_${code}`);
+            const wrapper = {
+                open: true,
+                isFallback: true,
+                send(data) { bc.postMessage(data); },
+                close() { this.open = false; bc.close(); }
+            };
+            bc.onmessage = (ev) => { if (wrapper.open) handlePeerPacket(ev.data); };
+
+            if (!isHost) {
+                setTimeout(() => {
+                    if (wrapper.open) {
+                        const alias = document.getElementById('input-alias').value.trim() || 'Peer_Hacker';
+                        wrapper.send({ type: 'PEER_JOINED', name: alias });
+                    }
+                }, 160);
+            }
+            return wrapper;
+        }
+
+        function revealHostCodeUI(isSandbox) {
+            document.getElementById('host-idle-box').classList.add('hidden');
+            document.getElementById('host-active-box').classList.remove('hidden');
+            document.getElementById('display-room-code').textContent = state.roomCode;
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', state.roomCode);
+            document.getElementById('display-invite-link').value = url.toString();
+
+            document.getElementById('host-status-label').textContent = isSandbox
+                ? 'Tab-P2P Ready: Open another browser tab with this Room Code!'
+                : 'Awaiting peer connection...';
+        }
+
+        function createWebRTCRoom() {
+            CyberSFX.init();
+            CyberSFX.click();
+            state.isHost = true;
+            state.mode = 'webrtc';
+            state.roomCode = genRoomCode();
+            state.myName = document.getElementById('input-alias').value.trim() || 'Host_Whale';
+            state.topicKey = document.getElementById('select-topic').value;
+            state.durationSec = parseInt(document.getElementById('select-duration').value, 10);
+
+            fallbackBC = attachFallbackChannel(state.roomCode, true);
+
+            const btn = document.getElementById('btn-create-room');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Initializing Node...`;
+
+            if (state.peer) { try { state.peer.destroy(); } catch (e) {} state.peer = null; }
+
+            try {
+                if (typeof Peer === 'undefined') throw new Error('No PeerJS');
+                state.peer = new Peer(`CVAULT-${state.roomCode}`, {
+                    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+                });
+
+                state.peer.on('open', () => revealHostCodeUI(false));
+                state.peer.on('connection', (conn) => {
+                    if (fallbackBC) { fallbackBC.close(); fallbackBC = null; }
+                    state.conn = conn;
+                    bindConnEvents();
+                });
+                state.peer.on('error', () => {
+                    state.conn = fallbackBC;
+                    revealHostCodeUI(true);
+                });
+            } catch (e) {
+                state.conn = fallbackBC;
+                revealHostCodeUI(true);
+            }
+        }
+
+        function joinWebRTCRoom() {
+            CyberSFX.init();
+            CyberSFX.click();
+            const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+            if (code.length < 4) {
+                showLobbyToast("Enter a valid 6-character Room Code!", true);
+                return;
+            }
+            state.isHost = false;
+            state.mode = 'webrtc';
+            state.roomCode = code;
+            state.myName = document.getElementById('input-alias').value.trim() || 'Guest_Phantom';
+
+            const btn = document.getElementById('btn-join-room');
+            const lbl = document.getElementById('join-status-label');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Handshaking...`;
+            lbl.textContent = `Connecting to Vault ${code}...`;
+            lbl.classList.remove('hidden');
+
+            fallbackBC = attachFallbackChannel(code, false);
+
+            if (state.peer) { try { state.peer.destroy(); } catch (e) {} state.peer = null; }
+
+            try {
+                if (typeof Peer === 'undefined') throw new Error('No PeerJS');
+                state.peer = new Peer({
+                    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+                });
+                state.peer.on('open', () => {
+                    const conn = state.peer.connect(`CVAULT-${code}`, { reliable: true });
+                    state.conn = conn;
+                    bindConnEvents();
+                });
+                state.peer.on('error', () => {
+                    state.conn = fallbackBC;
+                    lbl.textContent = "Tab-P2P Link Active! Waiting for Host response...";
+                });
+            } catch (e) {
+                state.conn = fallbackBC;
+                lbl.textContent = "Tab-P2P Link Active! Connecting to Host tab...";
+            }
+        }
+
+        function bindConnEvents() {
+            const conn = state.conn;
+            conn.on('open', () => {
+                startPingLoop();
+                if (!state.isHost) {
+                    conn.send({ type: 'PEER_JOINED', name: state.myName });
+                }
+            });
+            conn.on('data', (pkt) => handlePeerPacket(pkt));
+        }
+
+        function startPingLoop() {
+            const badge = document.getElementById('ping-badge');
+            badge.classList.remove('hidden');
+            badge.classList.add('flex');
+            if (state.pingTimer) clearInterval(state.pingTimer);
+            state.pingTimer = setInterval(() => {
+                if (state.conn && state.conn.open) state.conn.send({ type: 'PING', ts: Date.now() });
+            }, 2500);
+        }
+
+        function handlePeerPacket(pkt) {
+            if (!pkt || !pkt.type) return;
+            switch (pkt.type) {
+                case 'PING':
+                    if (state.conn && state.conn.open) state.conn.send({ type: 'PONG', ts: pkt.ts });
+                    break;
+                case 'PONG':
+                    document.getElementById('ping-text').textContent = state.conn && state.conn.isFallback
+                        ? `Tab-P2P ${Math.max(1, Date.now() - pkt.ts)}ms`
+                        : `P2P ${Math.max(8, Date.now() - pkt.ts)}ms`;
+                    break;
+                case 'PEER_JOINED':
+                    if (!state.isHost) return;
+                    if (!state.conn && fallbackBC) state.conn = fallbackBC;
+                    startPingLoop();
+                    state.rivalName = pkt.name;
+                    state.conn.send({
+                        type: 'START_SESSION',
+                        hostName: state.myName,
+                        topicKey: state.topicKey,
+                        durationSec: state.durationSec
+                    });
+                    openPasswordSelectionScreen();
+                    break;
+                case 'START_SESSION':
+                    if (!state.conn && fallbackBC) state.conn = fallbackBC;
+                    startPingLoop();
+                    state.rivalName = pkt.hostName;
+                    state.topicKey = pkt.topicKey;
+                    state.durationSec = pkt.durationSec;
+                    openPasswordSelectionScreen();
+                    break;
+                case 'SET_PASSWORD':
+                    state.rivalPassword = pkt.password;
+                    document.getElementById('hud-rival-status').textContent = "Vault Locked 🔒";
+                    break;
+                case 'PORTFOLIO_UPDATE':
+                    state.rivalPortfolioUSD = pkt.usd;
+                    document.getElementById('hud-rival-usd').textContent = formatUSD(pkt.usd);
+                    break;
+                case 'HACK_EXECUTED':
+                    receiveHackAttackFromRival(pkt.attackerName, pkt.crackedPassword);
+                    break;
+                case 'HACK_LOOT_RETURN':
+                    // Add stolen USD to attacker's cash balance
+                    state.portfolio.cash += pkt.stolenUSD;
+                    updatePortfolioHUD();
+                    spawn3DCoinBurst(16);
+                    break;
+                case 'REMATCH_RESET':
+                    openPasswordSelectionScreen();
+                    break;
+            }
+        }
+
+        function copyRoomCode() {
+            copyClipboard(state.roomCode);
+            showLobbyToast(`Copied Room Code: ${state.roomCode}`);
+        }
+        function copyInviteLink() {
+            copyClipboard(document.getElementById('display-invite-link').value);
+            showLobbyToast("Copied Invite Link! Send it to your rival.");
+        }
+        function copyClipboard(str) {
+            const ta = document.createElement('textarea');
+            ta.value = str;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        /* ---------------------------------------------------------------------
+           F. SOLO VS AI LAUNCHER & 10-PASSWORD VAULT LOCKING
+           --------------------------------------------------------------------- */
+        function startSoloMatch() {
+            CyberSFX.init();
+            CyberSFX.click();
+            state.mode = 'solo';
+            state.isHost = true;
+            state.myName = document.getElementById('input-alias').value.trim() || 'Satoshi_X';
+            state.topicKey = document.getElementById('select-topic').value;
+            state.durationSec = parseInt(document.getElementById('select-duration').value, 10);
+            state.rivalName = 'Rogue_AI_v4';
+
+            const pwList = TOPIC_DATA[state.topicKey].passwords;
+            state.rivalPassword = pwList[Math.floor(Math.random() * pwList.length)];
+            openPasswordSelectionScreen();
+        }
+
+        function openPasswordSelectionScreen() {
+            document.getElementById('lobby-overlay').classList.add('hidden');
+            document.getElementById('scenic-return-pill').classList.add('hidden');
+            document.getElementById('btn-scenic').classList.add('hidden');
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('arena-hud').classList.add('hidden');
+
+            const topicObj = TOPIC_DATA[state.topicKey];
+            document.getElementById('pw-topic-badge').textContent = `Topic: ${topicObj.label}`;
+            state.pendingPwSelection = '';
+            document.getElementById('selected-pw-preview').textContent = 'NONE SELECTED';
+            document.getElementById('btn-confirm-password').disabled = true;
+
+            const grid = document.getElementById('password-grid-10');
+            grid.innerHTML = topicObj.passwords.map((pw, idx) => `
+                <button type="button" onclick="pickPasswordOption('${pw}', this)"
+                    class="pw-choice-btn p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left font-mono-cyber transition">
+                    <span class="text-[10px] text-slate-400 block">#${String(idx + 1).padStart(2, '0')}</span>
+                    <span class="text-xs md:text-sm font-bold text-cyan-300 break-all">${pw}</span>
+                </button>
+            `).join('');
+
+            document.getElementById('password-select-modal').classList.remove('hidden');
+        }
+
+        function openChangePasswordModal() {
+            if (!state.inMatch) return;
+            openPasswordSelectionScreen();
+        }
+
+        function pickPasswordOption(pw, btnEl) {
+            CyberSFX.click();
+            state.pendingPwSelection = pw;
+            document.getElementById('selected-pw-preview').textContent = pw;
+            document.getElementById('btn-confirm-password').disabled = false;
+
+            document.querySelectorAll('.pw-choice-btn').forEach(b => {
+                b.className = "pw-choice-btn p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left font-mono-cyber transition";
+            });
+            btnEl.className = "pw-choice-btn p-3 rounded-xl bg-emerald-950 border-2 border-emerald-400 text-left font-mono-cyber shadow-[0_0_15px_rgba(16,185,129,0.4)]";
+        }
+
+        function confirmMyPassword() {
+            if (!state.pendingPwSelection) return;
+            CyberSFX.coinCollect();
+            state.myPassword = state.pendingPwSelection;
+            document.getElementById('password-select-modal').classList.add('hidden');
+
+            if (state.mode === 'webrtc' && state.conn && state.conn.open) {
+                state.conn.send({ type: 'SET_PASSWORD', password: state.myPassword });
+            }
+
+            if (!state.inMatch) {
+                beginHeistArena();
+            } else {
+                document.getElementById('arena-hud').classList.remove('hidden');
+                document.getElementById('hud-my-pw').textContent = state.myPassword;
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           G. ACTIVE HEIST ARENA, TRIVIA MINING, COINS/GEMS & HACKING LOGIC
+           --------------------------------------------------------------------- */
+        function beginHeistArena() {
+            state.inMatch = true;
+            state.timeLeft = state.durationSec;
+            state.myStreak = 0;
+            state.firewallActive = false;
+            state.portfolio = { cash: 1000, btc: 0, eth: 0, sol: 0, gem: 0 };
+            state.rivalPortfolioUSD = 1000;
+
+            document.getElementById('arena-hud').classList.remove('hidden');
+            document.getElementById('btn-exit-match').classList.remove('hidden');
+            document.getElementById('btn-exit-match').classList.add('flex');
+
+            document.getElementById('hud-my-name').textContent = state.myName;
+            document.getElementById('hud-my-pw').textContent = state.myPassword;
+            document.getElementById('hud-rival-name').textContent = state.rivalName;
+            document.getElementById('q-topic-pill').textContent = `⛏️ ${TOPIC_DATA[state.topicKey].label}`;
+
+            updatePortfolioHUD();
+            loadNextTriviaQuestion();
+            startMatchCountdown();
+
+            if (state.mode === 'solo') startRogueAISimulation();
+        }
+
+        function startMatchCountdown() {
+            if (state.gameTimer) clearInterval(state.gameTimer);
+            updateTimerDisplay();
+            state.gameTimer = setInterval(() => {
+                state.timeLeft--;
+                updateTimerDisplay();
+
+                // Slight live market price fluctuation every 5 seconds
+                if (state.timeLeft % 5 === 0) {
+                    PRICES.BTC = Math.round(68400 + (Math.random() - 0.48) * 1800);
+                    PRICES.ETH = Math.round(3520 + (Math.random() - 0.48) * 140);
+                    PRICES.SOL = Math.round(185 + (Math.random() - 0.48) * 12);
+                    document.getElementById('hud-ticker-text').textContent =
+                        `BTC ${formatUSD(PRICES.BTC)} • ETH ${formatUSD(PRICES.ETH)} • SOL ${formatUSD(PRICES.SOL)} • GEM $2,500`;
+                    updatePortfolioHUD();
+                }
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.gameTimer);
+                    if (state.aiTimer) clearInterval(state.aiTimer);
+                    finishHeistMatch();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(Math.max(0, state.timeLeft) / 60);
+            const s = Math.max(0, state.timeLeft) % 60;
+            document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function updatePortfolioHUD() {
+            const totalUSD = getMyTotalUSD();
+            document.getElementById('hud-my-usd').textContent = formatUSD(totalUSD);
+            document.getElementById('hud-rival-usd').textContent = formatUSD(state.rivalPortfolioUSD);
+            document.getElementById('q-streak-pill').textContent = `Streak: ${state.myStreak} 🔥`;
+            document.getElementById('hud-firewall-badge').classList.toggle('hidden', !state.firewallActive);
+
+            const p = state.portfolio;
+            document.getElementById('inv-btc').textContent = `${p.btc.toFixed(3)} BTC`;
+            document.getElementById('val-btc').textContent = formatUSD(p.btc * PRICES.BTC);
+
+            document.getElementById('inv-eth').textContent = `${p.eth.toFixed(2)} ETH`;
+            document.getElementById('val-eth').textContent = formatUSD(p.eth * PRICES.ETH);
+
+            document.getElementById('inv-sol').textContent = `${p.sol.toFixed(1)} SOL`;
+            document.getElementById('val-sol').textContent = formatUSD(p.sol * PRICES.SOL);
+
+            document.getElementById('inv-gem').textContent = `${p.gem} GEM${p.gem === 1 ? '' : 'S'}`;
+            document.getElementById('val-gem').textContent = formatUSD(p.gem * PRICES.GEM);
+
+            if (state.mode === 'webrtc' && state.conn && state.conn.open) {
+                state.conn.send({ type: 'PORTFOLIO_UPDATE', usd: totalUSD });
+            }
+        }
+
+        function loadNextTriviaQuestion() {
+            const bank = TOPIC_DATA[state.topicKey].questions;
+            const qObj = bank[Math.floor(Math.random() * bank.length)];
+            state.currentQuestion = qObj;
+            state.answeringLocked = false;
+
+            document.getElementById('trivia-question-text').textContent = qObj.q;
+            document.getElementById('mining-feedback').classList.add('hidden');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            document.getElementById('trivia-options-grid').innerHTML = qObj.options.map((opt, idx) => `
+                <button type="button" onclick="submitMiningAnswer(${idx})" id="mine-opt-${idx}"
+                    class="cyber-card p-3 rounded-2xl text-left font-bold text-xs md:text-sm text-white flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-mono-cyber font-extrabold flex items-center justify-center flex-shrink-0">
+                        ${letters[idx]}
+                    </span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function submitMiningAnswer(chosenIdx) {
+            if (state.answeringLocked) return;
+            state.answeringLocked = true;
+
+            const correctIdx = state.currentQuestion.correct;
+            const isRight = (chosenIdx === correctIdx);
+            const fb = document.getElementById('mining-feedback');
+            fb.classList.remove('hidden');
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`mine-opt-${i}`);
+                btn.disabled = true;
+                if (i === correctIdx) {
+                    btn.className = "p-3 rounded-2xl text-left font-bold text-xs md:text-sm text-emerald-200 bg-emerald-950 border-2 border-emerald-400 flex items-center gap-2.5";
+                } else if (i === chosenIdx && !isRight) {
+                    btn.className = "p-3 rounded-2xl text-left font-bold text-xs md:text-sm text-rose-200 bg-rose-950 border-2 border-rose-500 flex items-center gap-2.5";
+                }
+            }
+
+            if (isRight) {
+                CyberSFX.coinCollect();
+                state.myStreak++;
+                fb.textContent = "✓ HASH VERIFIED! Opening Crypto Loot & Exploit Payload...";
+                fb.className = "mt-3 text-center font-mono-cyber font-bold text-xs md:text-sm py-2 px-3 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-400";
+                setTimeout(() => {
+                    openLootPayloadModal();
+                }, 650);
+            } else {
+                CyberSFX.errorBuzz();
+                state.myStreak = 0;
+                updatePortfolioHUD();
+                fb.textContent = "✗ INVALID HASH! Streak reset — mining next block...";
+                fb.className = "mt-3 text-center font-mono-cyber font-bold text-xs md:text-sm py-2 px-3 rounded-xl bg-rose-950 text-rose-300 border border-rose-500";
+                setTimeout(() => {
+                    loadNextTriviaQuestion();
+                }, 1150);
+            }
+        }
+
+        function openLootPayloadModal() {
+            const streakBonus = state.myStreak >= 3;
+            const cards = [
+                {
+                    icon: "🪙",
+                    title: "+0.025 BTC",
+                    sub: `Worth ${formatUSD(0.025 * PRICES.BTC)}`,
+                    border: "border-amber-400",
+                    action: () => { state.portfolio.btc += 0.025; spawn3DCoinBurst(10); }
+                },
+                {
+                    icon: "💎",
+                    title: "+1 Sapphire Gem",
+                    sub: `Rare Vault Gem ($2,500)`,
+                    border: "border-fuchsia-400",
+                    action: () => { state.portfolio.gem += 1; spawn3DCoinBurst(14); }
+                },
+                streakBonus ? {
+                    icon: "☠️",
+                    title: "LAUNCH CYBER-HACK!",
+                    sub: "Breach Rival's 10-PW Vault",
+                    border: "border-rose-500 bg-rose-950/60",
+                    isHack: true
+                } : {
+                    icon: "🛡️",
+                    title: "Firewall + 4 SOL",
+                    sub: `Blocks 1 Hack + ${formatUSD(4 * PRICES.SOL)}`,
+                    border: "border-cyan-400",
+                    action: () => { state.firewallActive = true; state.portfolio.sol += 4; spawn3DCoinBurst(8); }
+                }
+            ];
+
+            document.getElementById('loot-cards-grid').innerHTML = cards.map((c, idx) => `
+                <button type="button" onclick="claimLootCard(${idx})"
+                    class="cyber-card p-4 rounded-2xl border-2 ${c.border} text-center flex flex-col items-center justify-center gap-1.5">
+                    <span class="text-4xl">${c.icon}</span>
+                    <span class="font-extrabold text-base text-white">${c.title}</span>
+                    <span class="text-xs font-mono-cyber text-slate-300">${c.sub}</span>
+                </button>
+            `).join('');
+
+            window._activeLootCards = cards;
+            document.getElementById('loot-modal').classList.remove('hidden');
+        }
+
+        function claimLootCard(idx) {
+            const chosen = window._activeLootCards[idx];
+            document.getElementById('loot-modal').classList.add('hidden');
+
+            if (chosen.isHack) {
+                state.myStreak = 0;
+                updatePortfolioHUD();
+                openHackAttackModal();
+            } else {
+                CyberSFX.coinCollect();
+                chosen.action();
+                updatePortfolioHUD();
+                loadNextTriviaQuestion();
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           H. OFFENSIVE HACK MODAL (GUESS FROM RIVAL'S 10-PASSWORD DICTIONARY)
+           --------------------------------------------------------------------- */
+        function openHackAttackModal() {
+            const pwList = TOPIC_DATA[state.topicKey].passwords;
+            if (!state.rivalPassword) {
+                state.rivalPassword = pwList[Math.floor(Math.random() * pwList.length)];
+            }
+
+            state.hackAttempts = 3;
+            state.eliminatedPasswords = new Set();
+
+            // Eliminate 4 wrong passwords automatically as a "Decryptor Hint"
+            const decoys = pwList.filter(p => p !== state.rivalPassword);
+            decoys.sort(() => Math.random() - 0.5);
+            decoys.slice(0, 4).forEach(d => state.eliminatedPasswords.add(d));
+
+            document.getElementById('target-rival-name').textContent = state.rivalName;
+            document.getElementById('hack-attempts-left').textContent = `Attempts Left: ${state.hackAttempts}`;
+            renderHackGuessGrid();
+            document.getElementById('hack-attack-modal').classList.remove('hidden');
+        }
+
+        function renderHackGuessGrid() {
+            const pwList = TOPIC_DATA[state.topicKey].passwords;
+            document.getElementById('hack-guess-grid').innerHTML = pwList.map((pw, idx) => {
+                const dead = state.eliminatedPasswords.has(pw);
+                if (dead) {
+                    return `
+                        <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-left font-mono-cyber opacity-35 line-through">
+                            <span class="text-[10px] text-slate-500 block">#${String(idx + 1).padStart(2, '0')}</span>
+                            <span class="text-xs text-slate-500">${pw}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <button type="button" onclick="attemptCrackPassword('${pw}')"
+                        class="p-2.5 rounded-xl bg-slate-900 hover:bg-rose-950 border border-rose-500/50 hover:border-rose-400 text-left font-mono-cyber transition">
+                        <span class="text-[10px] text-rose-400 block">#${String(idx + 1).padStart(2, '0')}</span>
+                        <span class="text-xs font-bold text-white break-all">${pw}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function attemptCrackPassword(guessPw) {
+            if (guessPw === state.rivalPassword) {
+                // CRACKED! Siphon 35% of rival's portfolio!
+                CyberSFX.hackSuccess();
+                const stolen = Math.max(500, Math.round(state.rivalPortfolioUSD * 0.35));
+                state.portfolio.cash += stolen;
+                state.rivalPortfolioUSD = Math.max(0, state.rivalPortfolioUSD - stolen);
+                updatePortfolioHUD();
+                spawn3DCoinBurst(22);
+
+                if (state.mode === 'webrtc' && state.conn && state.conn.open) {
+                    state.conn.send({
+                        type: 'HACK_EXECUTED',
+                        attackerName: state.myName,
+                        crackedPassword: guessPw
+                    });
+                }
+
+                document.getElementById('hack-attack-modal').classList.add('hidden');
+                const fb = document.getElementById('mining-feedback');
+                fb.classList.remove('hidden');
+                fb.textContent = `☠️ VAULT BREACHED! Siphoned ${formatUSD(stolen)} from ${state.rivalName}!`;
+                fb.className = "mt-3 text-center font-mono-cyber font-bold text-xs md:text-sm py-2 px-3 rounded-xl bg-amber-950 text-amber-300 border border-amber-400";
+                setTimeout(() => loadNextTriviaQuestion(), 1600);
+                return;
+            }
+
+            // Wrong password guess
+            CyberSFX.errorBuzz();
+            state.eliminatedPasswords.add(guessPw);
+            state.hackAttempts--;
+            document.getElementById('hack-attempts-left').textContent = `Attempts Left: ${state.hackAttempts}`;
+            renderHackGuessGrid();
+
+            if (state.hackAttempts <= 0) {
+                closeHackAttackModal();
+            }
+        }
+
+        function closeHackAttackModal() {
+            document.getElementById('hack-attack-modal').classList.add('hidden');
+            loadNextTriviaQuestion();
+        }
+
+        /* ---------------------------------------------------------------------
+           I. VISCERAL "YOU GOT HACKED!" TAKEOVER EXPERIENCE
+           --------------------------------------------------------------------- */
+        function receiveHackAttackFromRival(attackerName, crackedPw) {
+            if (!state.inMatch) return;
+
+            // Check if Firewall blocks the hack
+            if (state.firewallActive) {
+                state.firewallActive = false;
+                updatePortfolioHUD();
+                const fb = document.getElementById('mining-feedback');
+                fb.classList.remove('hidden');
+                fb.textContent = `🛡️ FIREWALL DEFLECTED A BREACH ATTEMPT BY ${attackerName}!`;
+                fb.className = "mt-3 text-center font-mono-cyber font-bold text-xs md:text-sm py-2 px-3 rounded-xl bg-cyan-950 text-cyan-300 border border-cyan-400";
+                return;
+            }
+
+            // Full-screen visceral hacked sequence for 3.6 seconds!
+            CyberSFX.hackedSiren();
+            vault3D.hackedRedAlert = true;
+            document.body.classList.add('screen-hacked-shake');
+
+            const myTotal = getMyTotalUSD();
+            const stolenUSD = Math.max(350, Math.round(myTotal * 0.35));
+
+            // Deduct 35% across cash & coins
+            state.portfolio.cash = Math.round(state.portfolio.cash * 0.65);
+            state.portfolio.btc = +(state.portfolio.btc * 0.65).toFixed(4);
+            state.portfolio.eth = +(state.portfolio.eth * 0.65).toFixed(3);
+            state.portfolio.sol = +(state.portfolio.sol * 0.65).toFixed(2);
+            if (state.portfolio.gem > 0) state.portfolio.gem -= 1;
+
+            updatePortfolioHUD();
+
+            if (state.mode === 'webrtc' && state.conn && state.conn.open) {
+                state.conn.send({ type: 'HACK_LOOT_RETURN', stolenUSD });
+            } else {
+                state.rivalPortfolioUSD += stolenUSD;
+                updatePortfolioHUD();
+            }
+
+            document.getElementById('victim-hack-msg').textContent =
+                `${attackerName} cracked [${crackedPw || state.myPassword}] and siphoned ${formatUSD(stolenUSD)} from your 3D vault!`;
+
+            const overlay = document.getElementById('hacked-victim-overlay');
+            const bar = document.getElementById('victim-recovery-bar');
+            overlay.classList.remove('hidden');
+            bar.style.width = '100%';
+
+            let elapsed = 0;
+            const totalMs = 3600;
+            const stepTimer = setInterval(() => {
+                elapsed += 100;
+                const pct = Math.max(0, 100 - (elapsed / totalMs) * 100);
+                bar.style.width = `${pct}%`;
+                if (elapsed >= totalMs) {
+                    clearInterval(stepTimer);
+                    overlay.classList.add('hidden');
+                    document.body.classList.remove('screen-hacked-shake');
+                    vault3D.hackedRedAlert = false;
+                }
+            }, 100);
+        }
+
+        function startRogueAISimulation() {
+            if (state.aiTimer) clearInterval(state.aiTimer);
+            state.aiTimer = setInterval(() => {
+                if (!state.inMatch) return;
+                // AI mines crypto steadily
+                state.rivalPortfolioUSD += Math.floor(280 + Math.random() * 520);
+                updatePortfolioHUD();
+
+                // 22% chance every 14 seconds AI launches a breach attempt
+                if (Math.random() < 0.22 && document.getElementById('hacked-victim-overlay').classList.contains('hidden')) {
+                    receiveHackAttackFromRival(state.rivalName, state.myPassword);
+                }
+            }, 14000);
+        }
+
+        function finishHeistMatch() {
+            state.inMatch = false;
+            CyberSFX.hackSuccess();
+
+            const myUSD = getMyTotalUSD();
+            const rivUSD = state.rivalPortfolioUSD;
+
+            document.getElementById('vic-my-name').textContent = state.myName;
+            document.getElementById('vic-my-usd').textContent = formatUSD(myUSD);
+            document.getElementById('vic-rival-name').textContent = state.rivalName;
+            document.getElementById('vic-rival-usd').textContent = formatUSD(rivUSD);
+
+            const head = document.getElementById('victory-headline');
+            const sub = document.getElementById('victory-subtext');
+            if (myUSD > rivUSD) {
+                head.textContent = `🏆 ${state.myName} Wins the Heist!`;
+                sub.textContent = `Out-mined and out-hacked ${state.rivalName} by ${formatUSD(myUSD - rivUSD)}!`;
+            } else if (rivUSD > myUSD) {
+                head.textContent = `☠️ ${state.rivalName} Wins the Heist!`;
+                sub.textContent = `${state.rivalName} finished ahead by ${formatUSD(rivUSD - myUSD)}.`;
+            } else {
+                head.textContent = "🤝 Exact Tie Portfolio!";
+                sub.textContent = "Both vaults closed with the exact same dollar valuation!";
+            }
+
+            document.getElementById('victory-modal').classList.remove('hidden');
+        }
+
+        function requestRematch() {
+            if (state.mode === 'webrtc' && state.conn && state.conn.open) {
+                state.conn.send({ type: 'REMATCH_RESET' });
+            }
+            openPasswordSelectionScreen();
+        }
+
+        function openExitConfirm() { document.getElementById('exit-confirm-modal').classList.remove('hidden'); }
+        function closeExitConfirm() { document.getElementById('exit-confirm-modal').classList.add('hidden'); }
+
+        function abortToLobby() {
+            closeExitConfirm();
+            state.inMatch = false;
+            if (state.gameTimer) clearInterval(state.gameTimer);
+            if (state.aiTimer) clearInterval(state.aiTimer);
+            if (state.pingTimer) clearInterval(state.pingTimer);
+            if (fallbackBC) { fallbackBC.close(); fallbackBC = null; }
+            if (state.conn) { try { state.conn.close(); } catch (e) {} state.conn = null; }
+            if (state.peer) { try { state.peer.destroy(); } catch (e) {} state.peer = null; }
+
+            document.body.classList.remove('screen-hacked-shake');
+            vault3D.hackedRedAlert = false;
+
+            ['arena-hud', 'password-select-modal', 'loot-modal', 'hack-attack-modal', 'hacked-victim-overlay', 'victory-modal', 'btn-exit-match', 'ping-badge'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            document.getElementById('host-idle-box').classList.remove('hidden');
+            document.getElementById('host-active-box').classList.add('hidden');
+            document.getElementById('btn-create-room').disabled = false;
+            document.getElementById('btn-create-room').innerHTML = `<i class="fa-solid fa-satellite-dish"></i> Generate Room Code & Link`;
+            document.getElementById('btn-join-room').disabled = false;
+            document.getElementById('btn-join-room').innerHTML = `<i class="fa-solid fa-bolt"></i> Connect & Breach Vault`;
+
+            document.getElementById('btn-scenic').classList.remove('hidden');
+            document.getElementById('lobby-overlay').classList.remove('hidden');
+        }
+
+        /* ---------------------------------------------------------------------
+           J. THREE.JS 3D CYBER VAULT, ORBITING COINS & OCTAHEDRON GEMS ENGINE
+           --------------------------------------------------------------------- */
+        const vault3D = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            coreGroup: null,
+            outerRing: null,
+            innerRing: null,
+            orbitItems: [],
+            burstParticles: [],
+            hackedRedAlert: false,
+            camTheta: 0,
+            camPhi: 0.25,
+            isDragging: false,
+            prevMouse: { x: 0, y: 0 }
+        };
+
+        function initThreeJS() {
+            const canvas = document.getElementById('three-canvas');
+            const w = window.innerWidth || 800;
+            const h = window.innerHeight || 600;
+
+            vault3D.scene = new THREE.Scene();
+            vault3D.scene.fog = new THREE.FogExp2(0x030712, 0.038);
+
+            vault3D.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 1000);
+            vault3D.camera.position.set(0, 2.5, 13);
+
+            vault3D.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            vault3D.renderer.setSize(w, h);
+            vault3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+            // Cyber Studio Lighting
+            const ambient = new THREE.AmbientLight(0x38bdf8, 0.7);
+            vault3D.scene.add(ambient);
+
+            const pointCyan = new THREE.PointLight(0x22d3ee, 2.2, 40);
+            pointCyan.position.set(8, 10, 10);
+            vault3D.scene.add(pointCyan);
+
+            const pointGold = new THREE.PointLight(0xfbbf24, 2.0, 40);
+            pointGold.position.set(-9, -6, 8);
+            vault3D.scene.add(pointGold);
+
+            // Neon Floor Grid
+            const gridHelper = new THREE.GridHelper(48, 32, 0x0ea5e9, 0x0f172a);
+            gridHelper.position.y = -4.5;
+            vault3D.scene.add(gridHelper);
+
+            // Central 3D Holographic Vault Core & Gyroscopic Rings
+            vault3D.coreGroup = new THREE.Group();
+            vault3D.scene.add(vault3D.coreGroup);
+
+            const coreGeo = new THREE.IcosahedronGeometry(2.1, 1);
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: 0x0284c7,
+                emissive: 0x0369a1,
+                wireframe: true
+            });
+            vault3D.coreGroup.add(new THREE.Mesh(coreGeo, coreMat));
+
+            const innerCore = new THREE.Mesh(
+                new THREE.OctahedronGeometry(1.35, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, metalness: 0.8, roughness: 0.2 })
+            );
+            vault3D.coreGroup.add(innerCore);
+
+            const ringGeo1 = new THREE.TorusGeometry(3.2, 0.08, 16, 64);
+            const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+            vault3D.outerRing = new THREE.Mesh(ringGeo1, ringMat1);
+            vault3D.coreGroup.add(vault3D.outerRing);
+
+            const ringGeo2 = new THREE.TorusGeometry(2.65, 0.06, 16, 64);
+            const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            vault3D.innerRing = new THREE.Mesh(ringGeo2, ringMat2);
+            vault3D.innerRing.rotation.x = Math.PI / 3;
+            vault3D.coreGroup.add(vault3D.innerRing);
+
+            // Orbiting 3D Crypto Coins (Gold BTC, Indigo ETH, Emerald SOL) & Magenta Gems
+            const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24);
+            coinGeo.rotateX(Math.PI / 2);
+            const gemGeo = new THREE.OctahedronGeometry(0.52, 0);
+
+            const assetStyles = [
+                { geo: coinGeo, color: 0xfbbf24, emissive: 0xb45309 }, // BTC Gold
+                { geo: coinGeo, color: 0x818cf8, emissive: 0x4338ca }, // ETH Indigo
+                { geo: coinGeo, color: 0x34d399, emissive: 0x047857 }, // SOL Emerald
+                { geo: gemGeo,  color: 0xe879f9, emissive: 0xa21caf }  // Sapphire/Magenta Gem
+            ];
+
+            for (let i = 0; i < 20; i++) {
+                const st = assetStyles[i % assetStyles.length];
+                const mat = new THREE.MeshStandardMaterial({
+                    color: st.color,
+                    emissive: st.emissive,
+                    emissiveIntensity: 0.45,
+                    metalness: 0.85,
+                    roughness: 0.15
+                });
+                const mesh = new THREE.Mesh(st.geo, mat);
+                const radius = 4.6 + (i % 4) * 1.4;
+                const angle = (i / 20) * Math.PI * 2;
+                const yOff = ((i % 5) - 2) * 1.1;
+
+                vault3D.scene.add(mesh);
+                vault3D.orbitItems.push({
+                    mesh,
+                    radius,
+                    angle,
+                    yOff,
+                    speed: 0.006 + (i % 3) * 0.002
+                });
+            }
+
+            // Mouse / Touch Camera Orbit Controls
+            canvas.addEventListener('mousedown', (e) => {
+                vault3D.isDragging = true;
+                vault3D.prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => { vault3D.isDragging = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!vault3D.isDragging) return;
+                const dx = e.clientX - vault3D.prevMouse.x;
+                const dy = e.clientY - vault3D.prevMouse.y;
+                vault3D.camTheta -= dx * 0.007;
+                vault3D.camPhi = Math.max(-0.3, Math.min(0.85, vault3D.camPhi + dy * 0.005));
+                vault3D.prevMouse = { x: e.clientX, y: e.clientY };
+            });
+        }
+
+        function spawn3DCoinBurst(count) {
+            if (!vault3D.scene) return;
+            const geo = new THREE.OctahedronGeometry(0.28, 0);
+            const mat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(0, 0, 0);
+                vault3D.scene.add(m);
+                vault3D.burstParticles.push({
+                    mesh: m,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: Math.random() * 0.28 + 0.08,
+                    vz: (Math.random() - 0.5) * 0.35,
+                    life: 55
+                });
+            }
+        }
+
+        function animateThreeLoop() {
+            requestAnimationFrame(animateThreeLoop);
+            if (!vault3D.renderer) return;
+
+            if (!vault3D.isDragging) {
+                vault3D.camTheta += 0.0022;
+            }
+            const camDist = 13.5;
+            vault3D.camera.position.x = Math.sin(vault3D.camTheta) * camDist;
+            vault3D.camera.position.z = Math.cos(vault3D.camTheta) * camDist;
+            vault3D.camera.position.y = 2.2 + Math.sin(vault3D.camPhi) * 5;
+            vault3D.camera.lookAt(0, 0, 0);
+
+            // Rotate Vault Gyroscopes
+            vault3D.coreGroup.rotation.y += vault3D.hackedRedAlert ? 0.08 : 0.01;
+            vault3D.outerRing.rotation.x += 0.015;
+            vault3D.outerRing.rotation.y += 0.012;
+            vault3D.innerRing.rotation.y -= 0.02;
+
+            vault3D.outerRing.material.color.setHex(vault3D.hackedRedAlert ? 0xf43f5e : 0x38bdf8);
+
+            // Orbit Crypto Coins & Gems
+            vault3D.orbitItems.forEach((item, idx) => {
+                item.angle += vault3D.hackedRedAlert ? item.speed * 3.5 : item.speed;
+                item.mesh.position.x = Math.cos(item.angle) * item.radius;
+                item.mesh.position.z = Math.sin(item.angle) * item.radius;
+                item.mesh.position.y = item.yOff + Math.sin(item.angle * 2 + idx) * 0.45;
+                item.mesh.rotation.y += 0.04;
+                item.mesh.rotation.x += 0.02;
+            });
+
+            // Reward Burst Particles
+            for (let i = vault3D.burstParticles.length - 1; i >= 0; i--) {
+                const bp = vault3D.burstParticles[i];
+                bp.mesh.position.x += bp.vx;
+                bp.mesh.position.y += bp.vy;
+                bp.mesh.position.z += bp.vz;
+                bp.vy -= 0.008;
+                bp.life--;
+                if (bp.life <= 0) {
+                    vault3D.scene.remove(bp.mesh);
+                    vault3D.burstParticles.splice(i, 1);
+                }
+            }
+
+            vault3D.renderer.render(vault3D.scene, vault3D.camera);
+        }
+
+        window.addEventListener('resize', () => {
+            if (!vault3D.renderer || !vault3D.camera) return;
+            const w = window.innerWidth || 800;
+            const h = window.innerHeight || 600;
+            vault3D.camera.aspect = w / h;
+            vault3D.camera.updateProjectionMatrix();
+            vault3D.renderer.setSize(w, h);
+        });
+
+        window.onload = function () {
+            initThreeJS();
+            animateThreeLoop();
+
+            const params = new URLSearchParams(window.location.search);
+            const r = params.get('room');
+            if (r) {
+                setLobbyMode('webrtc');
+                document.getElementById('input-join-code').value = r.toUpperCase().slice(0, 6);
+                showLobbyToast(`Invite Link detected for Room ${r.toUpperCase()}! Click Connect & Breach Vault.`);
+            }
+        };
+    </script>
+</body>
+</html>
